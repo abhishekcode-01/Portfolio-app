@@ -51,7 +51,7 @@ export const registerUser = async (req, res) => {
             password: hashpassword
         })
 
-        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+        const token = await jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
             expiresIn: "1d"
         })
 
@@ -67,6 +67,47 @@ export const registerUser = async (req, res) => {
         return res.status(500).json({
             success: false,
             error: error.message
+        })
+    }
+}
+
+export const userlogin = async (req, res) => {
+    try {
+        const { email, password } = req.body
+
+        const user = await usermodel.findOne({email});
+
+        if(!user){
+            return res.status(500).json({
+                success: false,
+                message: 'user does not exist'
+            })
+        }
+
+        const ispasswordMatch = await bcrypt.compare(password, user.password)
+
+        if(!ispasswordMatch){
+            return res.status(500).json({
+                success: false,
+                message: 'Incorrect password'
+            })
+        }
+
+        const token = jwt.sign({id:user._id}, process.env.JWT_SECRET, {
+            expiresIn:'1d'
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: "User loggedin successfully", 
+            token,
+        })
+
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({
+            success: false,
+            message: error.message,
         })
     }
 }
